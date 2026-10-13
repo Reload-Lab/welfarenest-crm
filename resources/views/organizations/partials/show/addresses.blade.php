@@ -121,9 +121,13 @@
 
                         
                         @include('components.crm.row-actions', [
-                            'edit' => route('organizations.edit', $organization),
-                            'delete' => route('organizations.destroy', $organization),
-                            'deleteConfirm' => 'Confermi l\'eliminazione di questa organizzazione?',
+                            'view' => null,
+                            'edit' => null,
+                            'editModalTarget' => '#addressEditModal-' . $address->id,
+                            'addModalTarget' => null,
+                            'actions' => [],
+                            'delete' => route('organizations.addresses.destroy', [$organization, $address]),
+                            'deleteConfirm' => 'Confermi l\'eliminazione di questo indirizzo?',
                         ])
 
                     </li>
