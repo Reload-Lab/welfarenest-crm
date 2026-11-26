@@ -2,8 +2,14 @@
     $resolvedTitle = $crmPage['title'] ?? null;
     $resolvedBreadcrumbs = $crmPage['breadcrumbs'] ?? [];
 
-    $topbarTitle = trim($__env->yieldContent('topbar_title', $resolvedTitle ?: 'Dashboard'));
-    $topbarSubtitle = trim($__env->yieldContent('topbar_subtitle'));
+    // yieldContent() restituisce gia' testo con l'escape HTML applicato (sia per il
+    // contenuto della sezione sia per il valore di default). Per questo i due valori
+    // qui sotto vengono stampati con {!! !!}: con {{ }} un nome come "50&Più Enasco"
+    // verrebbe escapato due volte e mostrato come "50&amp;Più Enasco".
+    // Il titolo risolto da CrmPage (che arriva "grezzo") va invece escapato a mano.
+    $sectionTitle = trim($__env->yieldContent('topbar_title'));
+    $topbarTitleHtml = $sectionTitle !== '' ? $sectionTitle : e($resolvedTitle ?: 'Dashboard');
+    $topbarSubtitleHtml = trim($__env->yieldContent('topbar_subtitle'));
 @endphp
 
 <header class="crm-topbar">
@@ -13,7 +19,7 @@
         </button>
 
         <div class="crm-topbar-heading">
-            <h1 class="crm-topbar-title">{{ $topbarTitle }}</h1>
+            <h1 class="crm-topbar-title">{!! $topbarTitleHtml !!}</h1>
 
             @if(! empty($resolvedBreadcrumbs))
                 <nav class="crm-breadcrumb" aria-label="Breadcrumb">
@@ -53,8 +59,8 @@
                         @endforeach
                     </ol>
                 </nav>
-            @elseif($topbarSubtitle !== '')
-                <p class="crm-topbar-subtitle">{{ $topbarSubtitle }}</p>
+            @elseif($topbarSubtitleHtml !== '')
+                <p class="crm-topbar-subtitle">{!! $topbarSubtitleHtml !!}</p>
             @endif
         </div>
     </div>
