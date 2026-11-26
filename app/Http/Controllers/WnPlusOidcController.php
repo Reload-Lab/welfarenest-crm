@@ -65,11 +65,20 @@ class WnPlusOidcController extends Controller
         }
 
         if (! session()->has('wn_plus_account_id')) {
+            // La richiesta di authorize va ripresa dopo il login, e viaggia in due
+            // modi apposta. In sessione, come prima, per i link gia' in circolazione.
+            // E nella query string, perche' la sessione qui e' fragile: questo e'
+            // l'unico salto cross-site della catena (l'utente arriva da
+            // plus.welfarenest.it) e Safari su iOS non garantisce che il cookie
+            // appena emesso sopravviva fino al POST del login. Senza il parametro,
+            // chi arriva da un link profondo finirebbe in home dopo l'accesso.
             session([
                 'wn_plus_oidc_authorize_request' => $request->fullUrl(),
             ]);
 
-            return redirect()->route('wn-plus.login');
+            return redirect()->route('wn-plus.login', [
+                'continue' => $request->fullUrl(),
+            ]);
         }
 
         $account = WnPlusAccount::query()

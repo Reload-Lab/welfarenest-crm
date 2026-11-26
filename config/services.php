@@ -56,6 +56,17 @@ return [
         // Dove atterra chi ha appena attivato l'account. Se vuota si usa area_url,
         // e in mancanza anche di quella l'area riservata sul CRM.
         'after_activation_url' => env('WN_PLUS_AFTER_ACTIVATION_URL'),
+
+        // Host verso cui la pagina di login accetta di rimandare dopo l'accesso
+        // (parametro ?redirect=). E' una allowlist di host esatti, non un filtro per
+        // sottostringa: "welfarenest.it" come sottostringa lascerebbe passare anche
+        // welfarenest.it.example.com. Elenco separato da virgole; a questi si
+        // aggiungono comunque gli host di area_url, after_activation_url e app.url,
+        // che sono gia' nostri per definizione, quindi di norma resta vuota.
+        'allowed_redirect_hosts' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('WN_PLUS_ALLOWED_REDIRECT_HOSTS', ''))
+        ))),
     ],
 
     'slack' => [

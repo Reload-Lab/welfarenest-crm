@@ -11,6 +11,18 @@
             <form method="POST" action="{{ route('wn-plus.login.post') }}">
                 @csrf
 
+                {{-- La destinazione viaggia nel form, non in sessione: chi arriva da
+                     plus.welfarenest.it attraversa l'unico salto cross-site della
+                     catena, e il cookie del CRM non e' garantito su Safari iOS.
+                     old() la conserva anche dopo un tentativo fallito. --}}
+                @if (! empty($continueUrl))
+                    <input type="hidden" name="continue" value="{{ old('continue', $continueUrl) }}">
+                @endif
+
+                @if (! empty($redirectUrl))
+                    <input type="hidden" name="redirect" value="{{ old('redirect', $redirectUrl) }}">
+                @endif
+
                 <div class="mb-3">
                     <label class="form-label">Email</label>
                     <input
