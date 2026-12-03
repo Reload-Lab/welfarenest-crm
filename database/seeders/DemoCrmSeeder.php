@@ -112,7 +112,7 @@ class DemoCrmSeeder extends Seeder
             ],
             [
                 'qualification_id' => $qualifications['consulente'] ?? null,
-                'department_id' => $departments['area_commerciale'] ?? null,
+                'department_id' => $departments['commerciale'] ?? null,
                 'start_date' => '2022-06-01',
                 'end_date' => null,
                 'is_active' => true,

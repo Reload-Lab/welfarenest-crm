@@ -10,16 +10,20 @@ class DepartmentSeeder extends Seeder
     public function run(): void
     {
         $items = [
-            ['code' => 'area_commerciale', 'name' => 'Area commerciale'],
-            ['code' => 'area_comunicazione', 'name' => 'Area comunicazione'],
-            ['code' => 'area_formazione', 'name' => 'Area formazione'],
-            ['code' => 'area_liquidazioni', 'name' => 'Area liquidazioni'],
-            ['code' => 'area_operativa', 'name' => 'Area operativa'],
+            ['code' => 'amministrazione', 'name' => 'Amministrazione'],
+            ['code' => 'legale_compliance', 'name' => 'Legale/Compliance'],
+            ['code' => 'hr', 'name' => 'HR'],
+            ['code' => 'segreteria', 'name' => 'Segreteria'],
+            ['code' => 'commerciale', 'name' => 'Vendite/Commerciale'],
+            ['code' => 'comunicazione', 'name' => 'Comunicazione/Marketing'],
+            ['code' => 'formazione', 'name' => 'Formazione'],
+            ['code' => 'liquidazioni', 'name' => 'Liquidazioni'],
+            ['code' => 'operativa', 'name' => 'Operativa'],
             ['code' => 'direzione', 'name' => 'Direzione'],
             ['code' => 'presidenza', 'name' => 'Presidenza'],
+            ['code' => 'finanza', 'name' => 'Finanza'],
+            ['code' => 'it', 'name' => 'IT'],
         ];
-
-        $data = [];
 
         foreach ($items as $index => $item) {
 
@@ -37,8 +41,6 @@ class DepartmentSeeder extends Seeder
             );
 
         }
-
-
 
     }
 }

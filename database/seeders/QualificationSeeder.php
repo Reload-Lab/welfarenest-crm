@@ -11,6 +11,8 @@ class QualificationSeeder extends Seeder
     public function run(): void
     {
         $items = [
+            ['code' => 'impiegato', 'name' => 'Impiegato'],
+            ['code' => 'responsabile', 'name' => 'Responsabile'],
             ['code' => 'consulente', 'name' => 'Consulente'],
             ['code' => 'consulente_attuariale', 'name' => 'Consulente attuariale'],
             ['code' => 'consulente_comunicazione', 'name' => 'Consulente comunicazione'],
@@ -23,6 +25,8 @@ class QualificationSeeder extends Seeder
             ['code' => 'organi_sociali', 'name' => 'Organi sociali'],
             ['code' => 'presidente', 'name' => 'Presidente'],
             ['code' => 'responsabile_ufficio_area', 'name' => 'Responsabile Ufficio/Area'],
+            ['code' => 'agente_broker', 'name' => 'Agente/Broker'],
+            ['code' => 'welfare_manager', 'name' => 'Welfare manager'],
         ];
 
         foreach ($items as $index => $item) {
