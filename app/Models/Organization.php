@@ -22,7 +22,11 @@ class Organization extends Model
     protected $fillable = [
         'name',
         'legal_name',
+        'avatar_path',
         'organization_type_id',
+        'organization_nature_id',
+        'organization_size_id',
+        'organization_sector_id',
         'vat_number',
         'tax_code',
         'sdi_code',
@@ -36,11 +40,59 @@ class Organization extends Model
     ];
 
     /**
+     * La dimensione ha senso solo per le aziende.
+     *
+     * Il controllo vive qui e non solo nella validazione del form perche
+     * l'invariante deve reggere da qualunque punto si scriva: form, comando
+     * artisan, futuro importatore. Se la natura cambia da Azienda a
+     * qualcos'altro, la dimensione rimasta appesa viene svuotata invece di
+     * restare a descrivere un ente.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (self $organization): void {
+            if ($organization->organization_size_id === null) {
+                return;
+            }
+
+            if (! OrganizationNature::isCompany($organization->organization_nature_id)) {
+                $organization->organization_size_id = null;
+            }
+        });
+    }
+
+    /**
      * Relazione con OrganizationType
      */
     public function organizationType()
     {
         return $this->belongsTo(OrganizationType::class);
+    }
+
+    /**
+     * Natura del soggetto: azienda, ente, ETS, libero professionista.
+     */
+    public function organizationNature()
+    {
+        return $this->belongsTo(OrganizationNature::class);
+    }
+
+    /**
+     * Dimensione. Vale solo per le organizzazioni di natura "azienda":
+     * il vincolo e applicato in OrganizationController e da
+     * Organization::clearSizeWhenNotCompany().
+     */
+    public function organizationSize()
+    {
+        return $this->belongsTo(OrganizationSize::class);
+    }
+
+    /**
+     * Settore merceologico.
+     */
+    public function organizationSector()
+    {
+        return $this->belongsTo(OrganizationSector::class);
     }
 
     public function organizationRoles()

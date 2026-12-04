@@ -9,6 +9,9 @@ use App\Models\ContactType;
 use App\Models\ContactUsage;
 use App\Models\Department;
 use App\Models\Organization;
+use App\Models\OrganizationNature;
+use App\Models\OrganizationSector;
+use App\Models\OrganizationSize;
 use App\Models\OrganizationType;
 use App\Models\Person;
 use App\Models\PersonOrganizationRelation;
@@ -28,6 +31,9 @@ class DemoCrmSeeder extends Seeder
         $addressTypes = AddressType::pluck('id', 'code');
         $qualifications = Qualification::pluck('id', 'code');
         $departments = Department::pluck('id', 'code');
+        $natures = OrganizationNature::pluck('id', 'code');
+        $sizes = OrganizationSize::pluck('id', 'code');
+        $sectors = OrganizationSector::pluck('id', 'code');
 
         $alpha = Organization::updateOrCreate(
             ['tax_code' => 'DEMOALPHA001'],
@@ -35,6 +41,7 @@ class DemoCrmSeeder extends Seeder
                 'name' => 'Fondo Sanitario Alpha',
                 'legal_name' => 'Fondo Sanitario Alpha',
                 'organization_type_id' => $orgTypes['fondo_sanitario'] ?? null,
+                'organization_nature_id' => $natures['ente'] ?? null,
                 'vat_number' => '12345678901',
                 'sdi_code' => 'ABC1234',
                 'is_split_payment' => true,
@@ -42,12 +49,20 @@ class DemoCrmSeeder extends Seeder
             ]
         );
 
+        // La tipologia 'societa_di_consulenza' e uscita dall'elenco con la
+        // revisione del 04/12/2026 e non viene piu seedata: su un dev
+        // ricostruito da zero questa riga trovava null e l'insert falliva
+        // (organization_type_id e NOT NULL). Beta e anche il caso di prova
+        // della dimensione, che si compila solo per la natura Azienda.
         $beta = Organization::updateOrCreate(
             ['tax_code' => 'DEMOBETA001'],
             [
                 'name' => 'Società di Consulenza Beta con denominazione molto lunga per test interfaccia',
                 'legal_name' => 'Beta Consulting Società a Responsabilità Limitata',
-                'organization_type_id' => $orgTypes['societa_di_consulenza'] ?? null,
+                'organization_type_id' => $orgTypes['altro'] ?? null,
+                'organization_nature_id' => $natures['azienda'] ?? null,
+                'organization_size_id' => $sizes['piccola'] ?? null,
+                'organization_sector_id' => $sectors['terziario'] ?? null,
                 'vat_number' => '98765432109',
                 'sdi_code' => 'XYZ7890',
                 'is_split_payment' => false,

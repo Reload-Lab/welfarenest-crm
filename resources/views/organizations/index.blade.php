@@ -1,7 +1,11 @@
 @extends('layouts.app')
 
 @php
-    $hasAdvancedFilters = filled($status) || filled($organizationTypeId);
+    $hasAdvancedFilters = filled($status)
+        || filled($organizationTypeId)
+        || filled($organizationNatureId)
+        || filled($organizationSizeId)
+        || filled($organizationSectorId);
 
     $showRoute = match ($indexRoute) {
         'clients.index' => 'clients.show',
@@ -104,18 +108,75 @@
 
             <div class="col-12 col-md-4 col-lg-3">
                 <label for="organization_type_id" class="form-label fw-semibold">
-                    Tipologia
+                    Tipo di attività
                 </label>
 
                 <select name="organization_type_id" id="organization_type_id" class="form-select">
-                    <option value="">Tutte</option>
+                    <option value="">Tutti</option>
 
                     @foreach($organizationTypes as $organizationType)
                         <option
                             value="{{ $organizationType->id }}"
                             {{ (string) $organizationTypeId === (string) $organizationType->id ? 'selected' : '' }}
                         >
-                            {{ $organizationType->name }}
+                            {{ $organizationType->name }}{{ $organizationType->is_active ? '' : ' (da rivedere)' }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="col-12 col-md-4 col-lg-3">
+                <label for="organization_nature_id" class="form-label fw-semibold">
+                    Natura
+                </label>
+
+                <select name="organization_nature_id" id="organization_nature_id" class="form-select">
+                    <option value="">Tutte</option>
+
+                    @foreach($organizationNatures as $organizationNature)
+                        <option
+                            value="{{ $organizationNature->id }}"
+                            {{ (string) $organizationNatureId === (string) $organizationNature->id ? 'selected' : '' }}
+                        >
+                            {{ $organizationNature->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="col-12 col-md-4 col-lg-3">
+                <label for="organization_size_id" class="form-label fw-semibold">
+                    Dimensione
+                </label>
+
+                <select name="organization_size_id" id="organization_size_id" class="form-select">
+                    <option value="">Tutte</option>
+
+                    @foreach($organizationSizes as $organizationSize)
+                        <option
+                            value="{{ $organizationSize->id }}"
+                            {{ (string) $organizationSizeId === (string) $organizationSize->id ? 'selected' : '' }}
+                        >
+                            {{ $organizationSize->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="col-12 col-md-4 col-lg-3">
+                <label for="organization_sector_id" class="form-label fw-semibold">
+                    Settore merceologico
+                </label>
+
+                <select name="organization_sector_id" id="organization_sector_id" class="form-select">
+                    <option value="">Tutti</option>
+
+                    @foreach($organizationSectors as $organizationSector)
+                        <option
+                            value="{{ $organizationSector->id }}"
+                            {{ (string) $organizationSectorId === (string) $organizationSector->id ? 'selected' : '' }}
+                        >
+                            {{ $organizationSector->name }}
                         </option>
                     @endforeach
                 </select>

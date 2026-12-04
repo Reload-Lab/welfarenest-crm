@@ -10,7 +10,10 @@ use App\Models\Lead;
 use App\Models\LeadSource;
 use App\Models\LeadStatus;
 use App\Models\Organization;
+use App\Models\OrganizationNature;
 use App\Models\OrganizationRole;
+use App\Models\OrganizationSector;
+use App\Models\OrganizationSize;
 use App\Models\OrganizationType;
 use App\Models\PersonOrganizationRelation;
 use App\Models\Qualification;
@@ -41,9 +44,9 @@ return [
 
     'organization-types' => [
         'model' => OrganizationType::class,
-        'label' => 'Tipologia organizzazione',
-        'label_plural' => 'Tipologie organizzazione',
-        'description' => "Classifica la natura dell'organizzazione (azienda, fondo, banca, studio professionale, ecc.).",
+        'label' => 'Tipo di attività',
+        'label_plural' => 'Tipi di attività',
+        'description' => "Che cosa fa l'organizzazione nella filiera del welfare (fondo sanitario, TPA, studio legale, erogatore, ecc.). Da non confondere con la Natura del soggetto, che dice invece che cosa l'organizzazione è.",
         'locked' => false,
         'icon' => ['group' => 'entities', 'name' => 'organization'],
         'extra_fields' => [],
@@ -51,11 +54,47 @@ return [
         'usage_label' => 'organizzazioni',
     ],
 
+    'organization-natures' => [
+        'model' => OrganizationNature::class,
+        'label' => 'Natura del soggetto',
+        'label_plural' => 'Nature del soggetto',
+        'description' => "Che cosa è il soggetto: azienda, ente, ETS o libero professionista. Valori strutturali: il code 'azienda' regge il vincolo sulla Dimensione, quindi la tabella è in sola lettura.",
+        'locked' => true,
+        'icon' => ['group' => 'entities', 'name' => 'organization'],
+        'extra_fields' => [],
+        'usage' => fn (int $id): int => Organization::where('organization_nature_id', $id)->count(),
+        'usage_label' => 'organizzazioni',
+    ],
+
+    'organization-sizes' => [
+        'model' => OrganizationSize::class,
+        'label' => 'Dimensione',
+        'label_plural' => 'Dimensioni',
+        'description' => 'Classi dimensionali della raccomandazione UE 2003/361, compilate solo per le organizzazioni di natura Azienda. Classificazione standard, non modificabile da qui.',
+        'locked' => true,
+        'icon' => ['group' => 'entities', 'name' => 'organization'],
+        'extra_fields' => [],
+        'usage' => fn (int $id): int => Organization::where('organization_size_id', $id)->count(),
+        'usage_label' => 'organizzazioni',
+    ],
+
+    'organization-sectors' => [
+        'model' => OrganizationSector::class,
+        'label' => 'Settore merceologico',
+        'label_plural' => 'Settori merceologici',
+        'description' => "Mercato in cui opera l'organizzazione (metalmeccanico, terziario, credito e assicurazioni, ecc.).",
+        'locked' => false,
+        'icon' => ['group' => 'entities', 'name' => 'organization'],
+        'extra_fields' => [],
+        'usage' => fn (int $id): int => Organization::where('organization_sector_id', $id)->count(),
+        'usage_label' => 'organizzazioni',
+    ],
+
     'organization-roles' => [
         'model' => OrganizationRole::class,
         'label' => 'Ruolo organizzazione',
         'label_plural' => 'Ruoli organizzazione',
-        'description' => 'Definisce il rapporto commerciale con Welfare Nest (cliente, fornitore, interno). Valori strutturali, non modificabili da qui.',
+        'description' => 'Definisce il rapporto con Welfare Nest (cliente, fornitore, istituzione). A differenza degli altri campi è multiplo: una stessa organizzazione può essere insieme cliente e istituzione. Valori strutturali, non modificabili da qui.',
         'locked' => true,
         'icon' => ['group' => 'entities', 'name' => 'client'],
         'extra_fields' => [],

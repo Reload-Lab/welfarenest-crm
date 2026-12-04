@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Department;
 use App\Models\Organization;
+use App\Models\OrganizationNature;
+use App\Models\OrganizationSector;
+use App\Models\OrganizationSize;
 use App\Models\OrganizationType;
 use App\Models\OrganizationRole;
 use App\Models\Person;
@@ -43,6 +46,9 @@ public function show(Request $request, Organization $organization)
 {
     $organization->load([
         'organizationType',
+        'organizationNature',
+        'organizationSize',
+        'organizationSector',
 
         'notes' => function ($query) {
             $query->with('author')
@@ -166,6 +172,9 @@ public function show(Request $request, Organization $organization)
         $search = trim((string) $request->input('search', ''));
         $status = $request->input('status');
         $organizationTypeId = $request->input('organization_type_id');
+        $organizationNatureId = $request->input('organization_nature_id');
+        $organizationSizeId = $request->input('organization_size_id');
+        $organizationSectorId = $request->input('organization_sector_id');
         $sort = $request->input('sort', 'name');
         $direction = $request->input('direction', 'asc');
         $perPage = (int) $request->input('per_page', 50);
@@ -226,6 +235,15 @@ public function show(Request $request, Organization $organization)
             })->when($organizationTypeId !== null && $organizationTypeId !== '', function ($query) use ($organizationTypeId) {
                 $query->where('organization_type_id', $organizationTypeId);
             })
+            ->when($organizationNatureId !== null && $organizationNatureId !== '', function ($query) use ($organizationNatureId) {
+                $query->where('organization_nature_id', $organizationNatureId);
+            })
+            ->when($organizationSizeId !== null && $organizationSizeId !== '', function ($query) use ($organizationSizeId) {
+                $query->where('organization_size_id', $organizationSizeId);
+            })
+            ->when($organizationSectorId !== null && $organizationSectorId !== '', function ($query) use ($organizationSectorId) {
+                $query->where('organization_sector_id', $organizationSectorId);
+            })
             ->orderBy($sort, $direction)
             ->orderBy('id', 'desc')
             ->paginate($perPage)
@@ -261,12 +279,18 @@ public function show(Request $request, Organization $organization)
             $indexRoute = 'institutions.index';
         }
 
+        // Nei filtri si mostrano anche le voci disattivate: dopo la revisione
+        // del 04/12/2026 una parte delle organizzazioni resta agganciata a
+        // tipologie uscite dall'elenco, e il filtro e il modo con cui si
+        // trovano per smistarle.
         $organizationTypes = OrganizationType::query()
-            ->where('is_active', true)
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
 
+        $organizationNatures = $this->activeTaxonomy(OrganizationNature::class);
+        $organizationSizes = $this->activeTaxonomy(OrganizationSize::class);
+        $organizationSectors = $this->activeTaxonomy(OrganizationSector::class);
 
         return view('organizations.index', compact(
             'organizations',
@@ -283,14 +307,87 @@ public function show(Request $request, Organization $organization)
             'indexRoute',
             'organizationTypeId',
             'organizationTypes',
+            'organizationNatureId',
+            'organizationNatures',
+            'organizationSizeId',
+            'organizationSizes',
+            'organizationSectorId',
+            'organizationSectors',
         ));
-    }    
+    }
+
+    /**
+     * Voci attive di una tabella di classificazione, nell'ordine deciso
+     * dalle Anagrafiche.
+     *
+     * @param  class-string<\Illuminate\Database\Eloquent\Model>  $model
+     */
+    protected function activeTaxonomy(string $model)
+    {
+        return $model::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
+     * Tipologie selezionabili nel form.
+     *
+     * Le disattivate non si propongono, ma quella gia assegnata va sempre
+     * inclusa: senza questo, aprire e salvare una delle organizzazioni
+     * rimaste su una tipologia disattivata ne cambierebbe il tipo in
+     * silenzio, che e lo stesso difetto gia corretto sui ruoli a settembre.
+     */
+    protected function organizationTypeOptions(?Organization $organization = null)
+    {
+        return OrganizationType::query()
+            ->where(function ($query) use ($organization) {
+                $query->where('is_active', true);
+
+                if ($organization?->organization_type_id !== null) {
+                    $query->orWhere('id', $organization->organization_type_id);
+                }
+            })
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
+     * La dimensione si compila solo quando la natura e "azienda".
+     *
+     * Il vincolo vive in tre punti e nessuno dei tre e ridondante: qui
+     * perche l'utente deve vedere un errore invece di una correzione
+     * silenziosa, nel form perche il campo non vada nemmeno proposto, e
+     * nel model (Organization::booted) perche l'invariante regga anche
+     * quando a scrivere e un comando artisan.
+     *
+     * A livello di database non c'e e non deve esserci: un CHECK dovrebbe
+     * riferirsi all'id della riga "azienda", e gli id delle anagrafiche fra
+     * dev e prod sono gia divergenti.
+     */
+    protected function sizeRequiresCompanyNature(Request $request): \Closure
+    {
+        return function (string $attribute, $value, \Closure $fail) use ($request): void {
+            if ($value === null || $value === '') {
+                return;
+            }
+
+            if (! OrganizationNature::isCompany($request->input('organization_nature_id'))) {
+                $fail('La dimensione si compila solo per le organizzazioni di natura Azienda.');
+            }
+        };
+    }
 
     public function create()
     {
-        $organizationTypes = OrganizationType::orderBy('name')->get();
-
-        return view('organizations.create', compact('organizationTypes'));
+        return view('organizations.create', [
+            'organizationTypes' => $this->organizationTypeOptions(),
+            'organizationNatures' => $this->activeTaxonomy(OrganizationNature::class),
+            'organizationSizes' => $this->activeTaxonomy(OrganizationSize::class),
+            'organizationSectors' => $this->activeTaxonomy(OrganizationSector::class),
+        ]);
     }
 
 
@@ -305,6 +402,9 @@ public function show(Request $request, Organization $organization)
             'sdi_code' => ['nullable', 'string', 'max:20'],
             'is_split_payment' => ['nullable', 'boolean'],
             'is_active' => ['required', 'boolean'],
+            'organization_nature_id' => ['nullable', 'exists:organization_natures,id'],
+            'organization_size_id' => ['nullable', 'exists:organization_sizes,id', $this->sizeRequiresCompanyNature($request)],
+            'organization_sector_id' => ['nullable', 'exists:organization_sectors,id'],
             'roles' => ['required', 'array', 'min:1'],
             'roles.*' => ['in:client,supplier,institution'],
         ]);
@@ -336,9 +436,13 @@ public function show(Request $request, Organization $organization)
 
     public function edit(Organization $organization)
     {
-        $organizationTypes = OrganizationType::orderBy('name')->get();
-
-        return view('organizations.edit', compact('organization', 'organizationTypes'));
+        return view('organizations.edit', [
+            'organization' => $organization,
+            'organizationTypes' => $this->organizationTypeOptions($organization),
+            'organizationNatures' => $this->activeTaxonomy(OrganizationNature::class),
+            'organizationSizes' => $this->activeTaxonomy(OrganizationSize::class),
+            'organizationSectors' => $this->activeTaxonomy(OrganizationSector::class),
+        ]);
     }
 
     public function update(Request $request, Organization $organization)
@@ -352,6 +456,9 @@ public function show(Request $request, Organization $organization)
             'sdi_code' => ['nullable', 'string', 'max:20'],
             'is_split_payment' => ['nullable', 'boolean'],
             'is_active' => ['required', 'boolean'],
+            'organization_nature_id' => ['nullable', 'exists:organization_natures,id'],
+            'organization_size_id' => ['nullable', 'exists:organization_sizes,id', $this->sizeRequiresCompanyNature($request)],
+            'organization_sector_id' => ['nullable', 'exists:organization_sectors,id'],
             'roles' => ['required', 'array', 'min:1'],
             'roles.*' => ['in:client,supplier,institution'],
         ], [

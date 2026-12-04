@@ -22,7 +22,7 @@
             </div>
 
             <div class="col-12 col-md-6">
-                <div class="small text-muted mb-1">Tipo organizzazione</div>
+                <div class="small text-muted mb-1">Tipo di attività</div>
                 <div class="fw-semibold">
                     @if($organization->organizationType)
                         <x-crm.tag
@@ -31,12 +31,27 @@
                             icon-name="organization"
                             variant="primary"
                         />
+                        @unless($organization->organizationType->is_active)
+                            <span class="badge text-bg-warning ms-1">Tipologia da rivedere</span>
+                        @endunless
                     @endif
                 </div>
             </div>
 
+            <div class="col-12 col-md-6">
+                <div class="small text-muted mb-1">Natura del soggetto</div>
+                <div class="fw-semibold">{{ $organization->organizationNature?->name ?: '—' }}</div>
+            </div>
 
+            <div class="col-12 col-md-6">
+                <div class="small text-muted mb-1">Dimensione</div>
+                <div class="fw-semibold">{{ $organization->organizationSize?->name ?: '—' }}</div>
+            </div>
 
+            <div class="col-12 col-md-6">
+                <div class="small text-muted mb-1">Settore merceologico</div>
+                <div class="fw-semibold">{{ $organization->organizationSector?->name ?: '—' }}</div>
+            </div>
 
 
 

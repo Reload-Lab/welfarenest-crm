@@ -26,6 +26,9 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             OrganizationTypeSeeder::class,
+            OrganizationNatureSeeder::class,
+            OrganizationSizeSeeder::class,
+            OrganizationSectorSeeder::class,
             OrganizationRoleSeeder::class,
             QualificationSeeder::class,
             DepartmentSeeder::class,

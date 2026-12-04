@@ -1,5 +1,10 @@
 @php
     $organization = $organization ?? null;
+
+    // Id della natura "azienda": serve allo script in fondo per mostrare o
+    // nascondere la dimensione. Si prende dalla collezione già caricata,
+    // senza una query in più.
+    $companyNatureId = $organizationNatures->firstWhere('code', \App\Models\OrganizationNature::COMPANY)?->id;
 @endphp
 
 <div class="card border-0 shadow-sm">
@@ -79,7 +84,7 @@
             </div>
 
             <div class="col-12 col-md-6">
-                <label for="organization_type_id" class="form-label fw-semibold">Tipo organizzazione</label>
+                <label for="organization_type_id" class="form-label fw-semibold">Tipo di attività</label>
                 <select
                     name="organization_type_id"
                     id="organization_type_id"
@@ -91,11 +96,79 @@
                             value="{{ $type->id }}"
                             {{ (string) old('organization_type_id', $organization->organization_type_id ?? '') === (string) $type->id ? 'selected' : '' }}
                         >
-                            {{ $type->name }}
+                            {{ $type->name }}{{ $type->is_active ? '' : ' (da rivedere)' }}
                         </option>
                     @endforeach
                 </select>
                 @error('organization_type_id')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+
+            <div class="col-12 col-md-6">
+                <label for="organization_nature_id" class="form-label fw-semibold">Natura</label>
+                <select
+                    name="organization_nature_id"
+                    id="organization_nature_id"
+                    class="form-select @error('organization_nature_id') is-invalid @enderror"
+                >
+                    <option value="">Seleziona...</option>
+                    @foreach($organizationNatures as $nature)
+                        <option
+                            value="{{ $nature->id }}"
+                            {{ (string) old('organization_nature_id', $organization->organization_nature_id ?? '') === (string) $nature->id ? 'selected' : '' }}
+                        >
+                            {{ $nature->name }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('organization_nature_id')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+
+            {{-- La dimensione compare solo quando la natura è Azienda. --}}
+            <div class="col-12 col-md-6" id="organization_size_field">
+                <label for="organization_size_id" class="form-label fw-semibold">Dimensione</label>
+                <select
+                    name="organization_size_id"
+                    id="organization_size_id"
+                    class="form-select @error('organization_size_id') is-invalid @enderror"
+                >
+                    <option value="">Seleziona...</option>
+                    @foreach($organizationSizes as $size)
+                        <option
+                            value="{{ $size->id }}"
+                            {{ (string) old('organization_size_id', $organization->organization_size_id ?? '') === (string) $size->id ? 'selected' : '' }}
+                        >
+                            {{ $size->name }}
+                        </option>
+                    @endforeach
+                </select>
+                <div class="form-text">Numero di dipendenti. Si compila solo per le aziende.</div>
+                @error('organization_size_id')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+
+            <div class="col-12 col-md-6">
+                <label for="organization_sector_id" class="form-label fw-semibold">Settore merceologico</label>
+                <select
+                    name="organization_sector_id"
+                    id="organization_sector_id"
+                    class="form-select @error('organization_sector_id') is-invalid @enderror"
+                >
+                    <option value="">Seleziona...</option>
+                    @foreach($organizationSectors as $sector)
+                        <option
+                            value="{{ $sector->id }}"
+                            {{ (string) old('organization_sector_id', $organization->organization_sector_id ?? '') === (string) $sector->id ? 'selected' : '' }}
+                        >
+                            {{ $sector->name }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('organization_sector_id')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
             </div>
@@ -219,3 +292,33 @@
         </div>
     </div>
 </div>
+
+<script>
+    (function () {
+        const natureSelect = document.getElementById('organization_nature_id');
+        const sizeField = document.getElementById('organization_size_field');
+        const sizeSelect = document.getElementById('organization_size_id');
+        const companyNatureId = @json((string) ($companyNatureId ?? ''));
+
+        if (!natureSelect || !sizeField || !sizeSelect || companyNatureId === '') {
+            return;
+        }
+
+        function syncSizeField() {
+            const isCompany = natureSelect.value === companyNatureId;
+
+            sizeField.classList.toggle('d-none', !isCompany);
+
+            // Azzerare il valore quando il campo sparisce evita di inviare una
+            // dimensione rimasta appesa a una natura che non la prevede: la
+            // validazione la rifiuterebbe e l'utente vedrebbe un errore su un
+            // campo che non è più a schermo.
+            if (!isCompany) {
+                sizeSelect.value = '';
+            }
+        }
+
+        natureSelect.addEventListener('change', syncSizeField);
+        syncSizeField();
+    })();
+</script>
