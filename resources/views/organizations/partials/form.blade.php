@@ -84,29 +84,7 @@
             </div>
 
             <div class="col-12 col-md-6">
-                <label for="organization_type_id" class="form-label fw-semibold">Tipo di attività</label>
-                <select
-                    name="organization_type_id"
-                    id="organization_type_id"
-                    class="form-select @error('organization_type_id') is-invalid @enderror"
-                >
-                    <option value="">Seleziona...</option>
-                    @foreach($organizationTypes as $type)
-                        <option
-                            value="{{ $type->id }}"
-                            {{ (string) old('organization_type_id', $organization->organization_type_id ?? '') === (string) $type->id ? 'selected' : '' }}
-                        >
-                            {{ $type->name }}{{ $type->is_active ? '' : ' (da rivedere)' }}
-                        </option>
-                    @endforeach
-                </select>
-                @error('organization_type_id')
-                    <div class="invalid-feedback">{{ $message }}</div>
-                @enderror
-            </div>
-
-            <div class="col-12 col-md-6">
-                <label for="organization_nature_id" class="form-label fw-semibold">Natura</label>
+                <label for="organization_nature_id" class="form-label fw-semibold">Categoria</label>
                 <select
                     name="organization_nature_id"
                     id="organization_nature_id"
@@ -127,7 +105,11 @@
                 @enderror
             </div>
 
-            {{-- La dimensione compare solo quando la natura è Azienda. --}}
+            {{-- La dimensione vale solo per la categoria Azienda. Resta al suo posto
+                 disattivata invece di sparire: nascondendola, Settore merceologico
+                 risalirebbe accanto a Categoria e la griglia a due colonne chiesta dal
+                 cliente si scomporrebbe proprio nei casi in cui la categoria non è
+                 Azienda, che sono i due terzi dell'anagrafica. --}}
             <div class="col-12 col-md-6" id="organization_size_field">
                 <label for="organization_size_id" class="form-label fw-semibold">Dimensione</label>
                 <select
@@ -169,6 +151,28 @@
                     @endforeach
                 </select>
                 @error('organization_sector_id')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+
+            <div class="col-12 col-md-6">
+                <label for="organization_type_id" class="form-label fw-semibold">Tipo di attività</label>
+                <select
+                    name="organization_type_id"
+                    id="organization_type_id"
+                    class="form-select @error('organization_type_id') is-invalid @enderror"
+                >
+                    <option value="">Seleziona...</option>
+                    @foreach($organizationTypes as $type)
+                        <option
+                            value="{{ $type->id }}"
+                            {{ (string) old('organization_type_id', $organization->organization_type_id ?? '') === (string) $type->id ? 'selected' : '' }}
+                        >
+                            {{ $type->name }}{{ $type->is_active ? '' : ' (da rivedere)' }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('organization_type_id')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
             </div>
@@ -307,12 +311,14 @@
         function syncSizeField() {
             const isCompany = natureSelect.value === companyNatureId;
 
-            sizeField.classList.toggle('d-none', !isCompany);
+            sizeSelect.disabled = !isCompany;
+            sizeField.classList.toggle('opacity-50', !isCompany);
 
-            // Azzerare il valore quando il campo sparisce evita di inviare una
-            // dimensione rimasta appesa a una natura che non la prevede: la
-            // validazione la rifiuterebbe e l'utente vedrebbe un errore su un
-            // campo che non è più a schermo.
+            // Azzerare il valore quando il campo si disattiva evita di inviare
+            // una dimensione rimasta appesa a una categoria che non la prevede.
+            // Un select disabilitato non viene nemmeno inviato, quindi su una
+            // scheda già compilata il campo resterebbe valorizzato a database:
+            // a ripulirlo è l'hook saving su Organization.
             if (!isCompany) {
                 sizeSelect.value = '';
             }

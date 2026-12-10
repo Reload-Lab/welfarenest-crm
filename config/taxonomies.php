@@ -46,7 +46,7 @@ return [
         'model' => OrganizationType::class,
         'label' => 'Tipo di attività',
         'label_plural' => 'Tipi di attività',
-        'description' => "Che cosa fa l'organizzazione nella filiera del welfare (fondo sanitario, TPA, studio legale, erogatore, ecc.). Da non confondere con la Natura del soggetto, che dice invece che cosa l'organizzazione è.",
+        'description' => "Che cosa fa l'organizzazione nella filiera del welfare (fondo sanitario, TPA, studio legale, erogatore, ecc.). Da non confondere con la Categoria, che dice invece che cosa l'organizzazione è.",
         'locked' => false,
         'icon' => ['group' => 'entities', 'name' => 'organization'],
         'extra_fields' => [],
@@ -56,8 +56,8 @@ return [
 
     'organization-natures' => [
         'model' => OrganizationNature::class,
-        'label' => 'Natura del soggetto',
-        'label_plural' => 'Nature del soggetto',
+        'label' => 'Categoria',
+        'label_plural' => 'Categorie',
         'description' => "Che cosa è il soggetto: azienda, ente, ETS o libero professionista. Valori strutturali: il code 'azienda' regge il vincolo sulla Dimensione, quindi la tabella è in sola lettura.",
         'locked' => true,
         'icon' => ['group' => 'entities', 'name' => 'organization'],

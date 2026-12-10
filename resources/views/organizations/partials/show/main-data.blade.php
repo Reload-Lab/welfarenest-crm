@@ -11,14 +11,18 @@
         <div class="row g-4">
 
             <div class="col-12 col-md-6">
-                <div class="small text-muted mb-1">Stato</div>
-                <div class="fw-semibold">
-                    @if($organization->is_active)
-                        <span class="badge text-bg-success">Attiva</span>
-                    @else
-                        <span class="badge text-bg-secondary">Non attiva</span>
-                    @endif
-                </div>
+                <div class="small text-muted mb-1">Categoria</div>
+                <div class="fw-semibold">{{ $organization->organizationNature?->name ?: '—' }}</div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <div class="small text-muted mb-1">Dimensione</div>
+                <div class="fw-semibold">{{ $organization->organizationSize?->name ?: '—' }}</div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <div class="small text-muted mb-1">Settore merceologico</div>
+                <div class="fw-semibold">{{ $organization->organizationSector?->name ?: '—' }}</div>
             </div>
 
             <div class="col-12 col-md-6">
@@ -39,22 +43,15 @@
             </div>
 
             <div class="col-12 col-md-6">
-                <div class="small text-muted mb-1">Natura del soggetto</div>
-                <div class="fw-semibold">{{ $organization->organizationNature?->name ?: '—' }}</div>
+                <div class="small text-muted mb-1">Stato</div>
+                <div class="fw-semibold">
+                    @if($organization->is_active)
+                        <span class="badge text-bg-success">Attiva</span>
+                    @else
+                        <span class="badge text-bg-secondary">Non attiva</span>
+                    @endif
+                </div>
             </div>
-
-            <div class="col-12 col-md-6">
-                <div class="small text-muted mb-1">Dimensione</div>
-                <div class="fw-semibold">{{ $organization->organizationSize?->name ?: '—' }}</div>
-            </div>
-
-            <div class="col-12 col-md-6">
-                <div class="small text-muted mb-1">Settore merceologico</div>
-                <div class="fw-semibold">{{ $organization->organizationSector?->name ?: '—' }}</div>
-            </div>
-
-
-
 
             <div class="col-12 col-md-6">
                 <div class="small text-muted mb-1">Ragione sociale</div>
