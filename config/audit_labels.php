@@ -50,6 +50,12 @@ return [
             'icon' => ['group' => 'contact', 'name' => 'contact_point'],
             'route' => null,
         ],
+        'export_run' => [
+            'label' => 'Esportazione',
+            'label_plural' => 'Esportazioni',
+            'icon' => ['group' => 'navigation', 'name' => 'reports'],
+            'route' => null,
+        ],
         'consent' => [
             'label' => 'Consenso',
             'label_plural' => 'Consensi',
@@ -183,6 +189,7 @@ return [
         'wn_plus_api_accessed' => 'Dati WN+ letti dal sito',
         'organization_import_run' => 'Importazione organizzazioni eseguita',
         'organization_import_rolled_back' => 'Importazione organizzazioni annullata',
+        'data_exported' => 'Esportazione dati eseguita',
     ],
 
     'access_events' => [

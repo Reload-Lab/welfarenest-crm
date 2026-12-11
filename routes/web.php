@@ -1,29 +1,26 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AddressController;
+use App\Http\Controllers\ConsentRegisterController;
+use App\Http\Controllers\ConsentRequestController;
+use App\Http\Controllers\ContactPointController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExportController;
+use App\Http\Controllers\LeadController;
+use App\Http\Controllers\LogController;
+use App\Http\Controllers\NoteController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\PersonController;
 use App\Http\Controllers\PersonOrganizationRelationController;
-use App\Http\Controllers\ContactPointController;
-use App\Http\Controllers\AddressController;
-use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\NoteController;
+use App\Http\Controllers\TaxonomyController;
 use App\Http\Controllers\WnPlusAccountController;
-use App\Http\Controllers\WnPlusInvitationController;
 use App\Http\Controllers\WnPlusAuthController;
+use App\Http\Controllers\WnPlusInvitationController;
 use App\Http\Controllers\WnPlusOidcController;
-use App\Http\Controllers\ConsentRequestController;
-use App\Http\Controllers\ConsentRegisterController;
 use App\Http\Controllers\WnPlusPortalController;
 use App\Http\Controllers\WnPlusPortalUserController;
-use App\Http\Controllers\TaxonomyController;
-use App\Http\Controllers\LeadController;
-use App\Http\Controllers\LogController;
-
-use App\Models\Organization;
 use App\Models\Person;
-use App\Models\PersonOrganizationRelation;
-use App\Models\ContactPoint;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/login', function () {
     return view('auth.login');
@@ -45,7 +42,7 @@ Route::middleware('auth')->group(function () {
     Route::get('organizations/search', [OrganizationController::class, 'search'])->name('organizations.search');
     Route::resource('organizations', OrganizationController::class);
     Route::get('people/search', [PersonController::class, 'search'])->name('people.search');
-    //Route::resource('people', PersonController::class)->except(['destroy']);
+    // Route::resource('people', PersonController::class)->except(['destroy']);
     Route::resource('people', PersonController::class);
 
     Route::resource('leads', LeadController::class);
@@ -116,7 +113,6 @@ Route::middleware('auth')->group(function () {
     Route::patch('/notes/{note}/restore', [NoteController::class, 'restore'])
         ->name('notes.restore');
 
-
     Route::patch('/notes/{note}/toggle-pinned', [NoteController::class, 'togglePinned'])
         ->name('notes.toggle-pinned');
 
@@ -166,6 +162,19 @@ Route::middleware('auth')->group(function () {
     });
 
     /*
+     | Esportazioni di organizzazioni e persone.
+     | Il Gate 'export-data' oggi lascia passare ogni utente autenticato, come
+     | 'view-logs': e il punto unico in cui innestare i ruoli quando saranno
+     | pronti. Qui il delta non e la lettura — chi entra vede gia tutto
+     | dall'interfaccia — ma la portabilita: i dati escono dal CRM.
+     */
+    Route::prefix('esportazioni')->name('exports.')->middleware('can:export-data')->group(function () {
+        Route::get('/', [ExportController::class, 'index'])->name('index');
+        Route::get('/storico', [ExportController::class, 'history'])->name('history');
+        Route::post('/', [ExportController::class, 'store'])->name('store');
+    });
+
+    /*
      | Cambio password dell'utente collegato. Il salvataggio lo fa Fortify
      | (PUT /user/password, rotta 'user-password.update', feature
      | updatePasswords): qui serve solo la pagina che ospita il form.
@@ -183,7 +192,6 @@ Route::get('/wn-plus/invitations/{token}/informativa', [WnPlusInvitationControll
 Route::post('/wn-plus/invitations/{token}', [WnPlusInvitationController::class, 'complete'])
     ->name('wn-plus.invitations.complete');
 
-
 Route::get('/wn-plus/login', [WnPlusAuthController::class, 'showLogin'])
     ->name('wn-plus.login');
 
@@ -192,7 +200,6 @@ Route::post('/wn-plus/login', [WnPlusAuthController::class, 'login'])
 
 Route::post('/wn-plus/logout', [WnPlusAuthController::class, 'logout'])
     ->name('wn-plus.logout');
-
 
 Route::get('/.well-known/openid-configuration', [WnPlusOidcController::class, 'configuration'])
     ->name('wn-plus.oidc.configuration');
@@ -235,9 +242,9 @@ Route::middleware('wn-plus.account')->prefix('wn-plus/portal')->name('wn-plus.po
     Route::post('/users/{user}/resend', [WnPlusPortalUserController::class, 'resend'])->name('users.resend');
 });
 
-
-//DEV
+// DEV
 Route::middleware(['auth'])->get('/dev/icons', function () {
     $icons = config('icons');
+
     return view('dev.icons.index', compact('icons'));
 })->name('dev.icons');

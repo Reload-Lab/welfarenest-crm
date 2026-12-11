@@ -60,10 +60,10 @@
         ],
         [
             'label' => 'Esportazioni',
-            'route' => null,
+            'route' => 'exports.index',
             'icon_group' => 'navigation',
             'icon_name' => 'reports',
-            'patterns' => [],
+            'patterns' => ['exports.*'],
         ],
         [
             'label' => 'Anagrafiche',
