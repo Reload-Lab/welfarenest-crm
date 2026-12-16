@@ -2,8 +2,6 @@
     $lead = $lead ?? null;
     $selectedStatusId = old('lead_status_id', $lead->lead_status_id ?? ($defaultStatusId ?? null));
     $selectedSourceId = old('lead_source_id', $lead->lead_source_id ?? null);
-    $selectedUserId = old('assigned_user_id', $lead->assigned_user_id ?? null);
-    $expectedCloseDate = old('expected_close_date', $lead?->expected_close_date?->format('Y-m-d'));
 @endphp
 
 <div class="card border-0 shadow-sm">
@@ -11,18 +9,27 @@
 
         <div class="row g-4">
             <div class="col-12">
-                <label for="name" class="form-label fw-semibold">Titolo</label>
+                <label for="company_name" class="form-label fw-semibold">Azienda / Ente *</label>
                 <input
                     type="text"
-                    name="name"
-                    id="name"
-                    class="form-control @error('name') is-invalid @enderror"
-                    value="{{ old('name', $lead->name ?? '') }}"
-                    placeholder="Es. Richiesta informazioni welfare aziendale"
+                    name="company_name"
+                    id="company_name"
+                    class="form-control @error('company_name') is-invalid @enderror"
+                    value="{{ old('company_name', $lead->company_name ?? '') }}"
+                    placeholder="Cerca un'azienda esistente o inseriscine una nuova"
+                    list="organizationNames"
+                    autocomplete="off"
                     required
                 >
-                <div class="form-text">Come riconoscere questo contatto nell'elenco. Non è il nome della persona.</div>
-                @error('name')
+                <datalist id="organizationNames">
+                    @foreach($organizationNames as $organizationName)
+                        <option value="{{ $organizationName }}"></option>
+                    @endforeach
+                </datalist>
+                <div class="form-text">
+                    Testo libero. Il collegamento all'organizzazione in anagrafica avviene alla conversione.
+                </div>
+                @error('company_name')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
             </div>
@@ -30,10 +37,10 @@
 
         <hr class="my-4">
 
-        <h3 class="h6 fw-semibold mb-3">Contatto</h3>
+        <h3 class="h6 fw-semibold mb-3">Referente</h3>
 
         <div class="row g-4">
-            <div class="col-12 col-lg-4">
+            <div class="col-12 col-lg-6">
                 <label for="first_name" class="form-label fw-semibold">Nome</label>
                 <input
                     type="text"
@@ -48,7 +55,7 @@
                 @enderror
             </div>
 
-            <div class="col-12 col-lg-4">
+            <div class="col-12 col-lg-6">
                 <label for="last_name" class="form-label fw-semibold">Cognome</label>
                 <input
                     type="text"
@@ -63,18 +70,32 @@
                 @enderror
             </div>
 
-            <div class="col-12 col-lg-4">
-                <label for="company_name" class="form-label fw-semibold">Azienda dichiarata</label>
+            <div class="col-12 col-lg-6">
+                <label for="email" class="form-label fw-semibold">Email</label>
+                <input
+                    type="email"
+                    name="email"
+                    id="email"
+                    class="form-control @error('email') is-invalid @enderror"
+                    value="{{ old('email', $lead?->email) }}"
+                    placeholder="nome@azienda.it"
+                >
+                @error('email')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+
+            <div class="col-12 col-lg-6">
+                <label for="phone" class="form-label fw-semibold">Telefono</label>
                 <input
                     type="text"
-                    name="company_name"
-                    id="company_name"
-                    class="form-control @error('company_name') is-invalid @enderror"
-                    value="{{ old('company_name', $lead->company_name ?? '') }}"
-                    placeholder="Es. Rossi Spa"
+                    name="phone"
+                    id="phone"
+                    class="form-control @error('phone') is-invalid @enderror"
+                    value="{{ old('phone', $lead?->phone) }}"
+                    placeholder="+39 06 1234567"
                 >
-                <div class="form-text">Testo libero: diventa un'organizzazione solo alla conversione.</div>
-                @error('company_name')
+                @error('phone')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
             </div>
@@ -85,30 +106,8 @@
         <h3 class="h6 fw-semibold mb-3">Gestione</h3>
 
         <div class="row g-4">
-            <div class="col-12 col-lg-4">
-                <label for="lead_status_id" class="form-label fw-semibold">Stato</label>
-                <select
-                    name="lead_status_id"
-                    id="lead_status_id"
-                    class="form-select @error('lead_status_id') is-invalid @enderror"
-                    required
-                >
-                    @foreach($statuses as $status)
-                        <option
-                            value="{{ $status->id }}"
-                            {{ (string) $selectedStatusId === (string) $status->id ? 'selected' : '' }}
-                        >
-                            {{ $status->name }}
-                        </option>
-                    @endforeach
-                </select>
-                @error('lead_status_id')
-                    <div class="invalid-feedback">{{ $message }}</div>
-                @enderror
-            </div>
-
-            <div class="col-12 col-lg-4">
-                <label for="lead_source_id" class="form-label fw-semibold">Fonte</label>
+            <div class="col-12 col-lg-6">
+                <label for="lead_source_id" class="form-label fw-semibold">Origine</label>
                 <select
                     name="lead_source_id"
                     id="lead_source_id"
@@ -129,62 +128,31 @@
                 @enderror
             </div>
 
-            <div class="col-12 col-lg-4">
-                <label for="assigned_user_id" class="form-label fw-semibold">Assegnato a</label>
+            <div class="col-12 col-lg-6">
+                <label for="lead_status_id" class="form-label fw-semibold">Stato *</label>
                 <select
-                    name="assigned_user_id"
-                    id="assigned_user_id"
-                    class="form-select @error('assigned_user_id') is-invalid @enderror"
+                    name="lead_status_id"
+                    id="lead_status_id"
+                    class="form-select @error('lead_status_id') is-invalid @enderror"
+                    required
                 >
-                    <option value="">Nessuno</option>
-                    @foreach($users as $user)
+                    @foreach($statuses as $status)
                         <option
-                            value="{{ $user->id }}"
-                            {{ (string) $selectedUserId === (string) $user->id ? 'selected' : '' }}
+                            value="{{ $status->id }}"
+                            data-is-lost="{{ $status->is_lost ? '1' : '0' }}"
+                            {{ (string) $selectedStatusId === (string) $status->id ? 'selected' : '' }}
                         >
-                            {{ $user->name }}
+                            {{ $status->name }}
                         </option>
                     @endforeach
                 </select>
-                @error('assigned_user_id')
+                @error('lead_status_id')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
             </div>
 
-            <div class="col-12 col-lg-4">
-                <label for="estimated_value" class="form-label fw-semibold">Valore stimato</label>
-                <div class="input-group">
-                    <span class="input-group-text">&euro;</span>
-                    <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        name="estimated_value"
-                        id="estimated_value"
-                        class="form-control @error('estimated_value') is-invalid @enderror"
-                        value="{{ old('estimated_value', $lead->estimated_value ?? '') }}"
-                    >
-                    @error('estimated_value')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-            </div>
-
-            <div class="col-12 col-lg-4">
-                <label for="expected_close_date" class="form-label fw-semibold">Chiusura prevista</label>
-                <input
-                    type="date"
-                    name="expected_close_date"
-                    id="expected_close_date"
-                    class="form-control @error('expected_close_date') is-invalid @enderror"
-                    value="{{ $expectedCloseDate }}"
-                >
-                @error('expected_close_date')
-                    <div class="invalid-feedback">{{ $message }}</div>
-                @enderror
-            </div>
-
-            <div class="col-12 col-lg-4">
+            {{-- Compare solo sugli stati di perdita: vedi lo script in fondo. --}}
+            <div class="col-12 col-lg-6 d-none" id="lostReasonBlock">
                 <label for="lost_reason" class="form-label fw-semibold">Motivo della perdita</label>
                 <input
                     type="text"
@@ -192,40 +160,11 @@
                     id="lost_reason"
                     class="form-control @error('lost_reason') is-invalid @enderror"
                     value="{{ old('lost_reason', $lead->lost_reason ?? '') }}"
+                    placeholder="Es. già servito da un concorrente"
                 >
-                <div class="form-text">Viene conservato solo se lo stato scelto è di perdita.</div>
                 @error('lost_reason')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
-            </div>
-
-            <div class="col-12">
-                <label for="description" class="form-label fw-semibold">Descrizione</label>
-                <textarea
-                    name="description"
-                    id="description"
-                    rows="4"
-                    class="form-control @error('description') is-invalid @enderror"
-                    placeholder="Cosa ha chiesto, come è arrivato, cosa è stato detto finora."
-                >{{ old('description', $lead->description ?? '') }}</textarea>
-                @error('description')
-                    <div class="invalid-feedback">{{ $message }}</div>
-                @enderror
-            </div>
-
-            <div class="col-12">
-                <div class="form-check form-switch">
-                    <input
-                        class="form-check-input"
-                        type="checkbox"
-                        role="switch"
-                        name="is_active"
-                        id="is_active"
-                        value="1"
-                        {{ old('is_active', $lead->is_active ?? true) ? 'checked' : '' }}
-                    >
-                    <label class="form-check-label fw-semibold" for="is_active">Attivo</label>
-                </div>
             </div>
         </div>
     </div>
@@ -247,3 +186,30 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var status = document.getElementById('lead_status_id');
+        var block = document.getElementById('lostReasonBlock');
+
+        if (!status || !block) return;
+
+        function refresh() {
+            var option = status.options[status.selectedIndex];
+            var isLost = option && option.dataset.isLost === '1';
+
+            block.classList.toggle('d-none', !isLost);
+
+            // Uno stato non di perdita non deve lasciarsi dietro un motivo:
+            // il controller lo azzera comunque, qui si evita di mostrarlo.
+            if (!isLost) {
+                document.getElementById('lost_reason').value = '';
+            }
+        }
+
+        status.addEventListener('change', refresh);
+        refresh();
+    });
+</script>
+@endpush

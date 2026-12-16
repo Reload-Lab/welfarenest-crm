@@ -35,6 +35,7 @@ return [
         'send' => 'icons.actions.send',
         'call' => 'icons.actions.call',
         'link' => 'icons.actions.link',
+        'convert' => 'icons.actions.convert',
         
     ],
 

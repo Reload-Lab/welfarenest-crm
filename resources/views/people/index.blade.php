@@ -200,9 +200,11 @@
                             </td>
 
                             <td class="text-center">
-                                <span class="crm-badge crm-badge--muted">
-                                    {{ $person->organization_relations_count ?? 0 }}
-                                </span>
+                                <x-crm.tag
+                                    :label="(string) ($person->organization_relations_count ?? 0)"
+                                    variant="default"
+                                    size="sm"
+                                />
                             </td>
 
                             <td class="text-end crm-cell-end">

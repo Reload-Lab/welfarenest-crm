@@ -637,4 +637,25 @@ return [
         ],
     ],
 
+    'leads.convert.create' => [
+        'title' => 'Conversione lead',
+        'breadcrumbs' => [
+            [
+                'label' => 'Dashboard',
+                'route' => 'dashboard',
+                'icon' => ['group' => 'navigation', 'name' => 'dashboard'],
+            ],
+            [
+                'label' => 'Lead',
+                'route' => 'leads.index',
+            ],
+            [
+                'label' => fn (array $params) => $params['lead']->display_name,
+            ],
+            [
+                'label' => 'Conversione',
+            ],
+        ],
+    ],
+
 ];

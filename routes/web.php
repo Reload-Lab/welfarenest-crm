@@ -7,6 +7,7 @@ use App\Http\Controllers\ContactPointController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\LeadController;
+use App\Http\Controllers\LeadConversionController;
 use App\Http\Controllers\LogController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\OrganizationController;
@@ -46,6 +47,9 @@ Route::middleware('auth')->group(function () {
     Route::resource('people', PersonController::class);
 
     Route::resource('leads', LeadController::class);
+
+    Route::get('leads/{lead}/convert', [LeadConversionController::class, 'create'])->name('leads.convert.create');
+    Route::post('leads/{lead}/convert', [LeadConversionController::class, 'store'])->name('leads.convert.store');
 
     Route::post('people/{person}/relations', [PersonOrganizationRelationController::class, 'store'])->name('people.relations.store');
     Route::post('organizations/{organization}/relations', [PersonOrganizationRelationController::class, 'storeFromOrganization'])->name('organizations.relations.store');

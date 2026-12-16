@@ -37,12 +37,10 @@
         ],
         [
             'label' => 'Lead',
-            // Voce disattivata in attesa del completamento del modulo:
-            // ripristinare 'leads.index' e ['leads.*'] per riattivarla.
-            'route' => null,
+            'route' => 'leads.index',
             'icon_group' => 'entities',
             'icon_name' => 'lead',
-            'patterns' => [],
+            'patterns' => ['leads.*'],
         ],
         [
             'label' => 'WN+',

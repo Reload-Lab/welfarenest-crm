@@ -9,14 +9,12 @@ class LeadStatusSeeder extends Seeder
 {
     public function run(): void
     {
+        // Quattro stati, come nel prototipo approvato dal cliente.
         $items = [
-            ['code' => 'new',         'name' => 'Nuovo',           'is_won' => false, 'is_lost' => false],
-            ['code' => 'contacted',   'name' => 'Contattato',      'is_won' => false, 'is_lost' => false],
-            ['code' => 'qualified',   'name' => 'Qualificato',     'is_won' => false, 'is_lost' => false],
-            ['code' => 'negotiation', 'name' => 'In valutazione',  'is_won' => false, 'is_lost' => false],
-            ['code' => 'converted',   'name' => 'Convertito',      'is_won' => true,  'is_lost' => false],
-            ['code' => 'lost',        'name' => 'Perso',           'is_won' => false, 'is_lost' => true],
-            ['code' => 'unqualified', 'name' => 'Non qualificato', 'is_won' => false, 'is_lost' => true],
+            ['code' => 'new',       'name' => 'Da contattare',  'is_won' => false, 'is_lost' => false],
+            ['code' => 'contacted', 'name' => 'In lavorazione', 'is_won' => false, 'is_lost' => false],
+            ['code' => 'converted', 'name' => 'Convertito',     'is_won' => true,  'is_lost' => false],
+            ['code' => 'lost',      'name' => 'Perso',          'is_won' => false, 'is_lost' => true],
         ];
 
         foreach ($items as $index => $item) {

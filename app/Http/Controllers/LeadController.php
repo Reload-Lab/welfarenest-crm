@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ContactPoint;
+use App\Models\ContactType;
 use App\Models\Lead;
 use App\Models\LeadSource;
 use App\Models\LeadStatus;
-use App\Models\User;
+use App\Models\Organization;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class LeadController extends Controller
 {
@@ -16,27 +19,19 @@ class LeadController extends Controller
         $search = trim((string) $request->input('search', ''));
         $statusId = $request->input('lead_status_id');
         $sourceId = $request->input('lead_source_id');
-        $assignedUserId = $request->input('assigned_user_id');
-        $onlyOpen = $request->boolean('only_open');
-        $sort = $request->input('sort', 'created_at');
-        $direction = $request->input('direction', 'desc');
+        $showClosed = $request->boolean('show_closed');
+        $sort = $request->input('sort', 'company_name');
+        $direction = $request->input('direction', 'asc');
         $perPage = (int) $request->input('per_page', 20);
 
-        $allowedSorts = [
-            'name',
-            'last_name',
-            'company_name',
-            'expected_close_date',
-            'estimated_value',
-            'created_at',
-        ];
+        $allowedSorts = ['company_name', 'last_name', 'created_at'];
 
         if (! in_array($sort, $allowedSorts, true)) {
-            $sort = 'created_at';
+            $sort = 'company_name';
         }
 
         if (! in_array($direction, ['asc', 'desc'], true)) {
-            $direction = 'desc';
+            $direction = 'asc';
         }
 
         if (! in_array($perPage, [10, 20, 50], true)) {
@@ -44,19 +39,23 @@ class LeadController extends Controller
         }
 
         $leads = Lead::query()
-            ->with(['status', 'source', 'assignedUser', 'organization', 'person'])
+            ->with(['status', 'source', 'organization', 'person', 'contactPoints.contactType'])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
-                    $q->where('name', 'like', "%{$search}%")
+                    $q->where('company_name', 'like', "%{$search}%")
                         ->orWhere('first_name', 'like', "%{$search}%")
                         ->orWhere('last_name', 'like', "%{$search}%")
-                        ->orWhere('company_name', 'like', "%{$search}%");
+                        ->orWhere('name', 'like', "%{$search}%")
+                        // Email e telefono vivono nei contact point, non sul lead.
+                        ->orWhereHas('contactPoints', fn ($cp) => $cp->where('value', 'like', "%{$search}%"));
                 });
             })
             ->when(filled($statusId), fn ($query) => $query->where('lead_status_id', $statusId))
             ->when(filled($sourceId), fn ($query) => $query->where('lead_source_id', $sourceId))
-            ->when(filled($assignedUserId), fn ($query) => $query->where('assigned_user_id', $assignedUserId))
-            ->when($onlyOpen, fn ($query) => $query->open())
+            // La pipeline mostra il lavoro in corso: convertiti e persi
+            // restano consultabili ma non ingombrano l'elenco. Un filtro per
+            // stato esplicito ha sempre la precedenza.
+            ->when(! $showClosed && blank($statusId), fn ($query) => $query->open())
             ->orderBy($sort, $direction)
             ->orderBy('id', 'desc')
             ->paginate($perPage)
@@ -67,14 +66,12 @@ class LeadController extends Controller
             'search' => $search,
             'statusId' => $statusId,
             'sourceId' => $sourceId,
-            'assignedUserId' => $assignedUserId,
-            'onlyOpen' => $onlyOpen,
+            'showClosed' => $showClosed,
             'sort' => $sort,
             'direction' => $direction,
             'perPage' => $perPage,
             'statuses' => $this->activeStatuses(),
             'sources' => $this->activeSources(),
-            'users' => $this->users(),
         ]);
     }
 
@@ -83,7 +80,7 @@ class LeadController extends Controller
         return view('leads.create', [
             'statuses' => $this->activeStatuses(),
             'sources' => $this->activeSources(),
-            'users' => $this->users(),
+            'organizationNames' => $this->organizationNames(),
             'defaultStatusId' => $this->defaultStatusId(),
         ]);
     }
@@ -92,9 +89,16 @@ class LeadController extends Controller
     {
         $validated = $this->validated($request);
 
-        $lead = new Lead($validated);
-        $this->applyStatusSideEffects($lead);
-        $lead->save();
+        $lead = DB::transaction(function () use ($validated) {
+            $lead = new Lead($this->leadAttributes($validated));
+            $this->applyStatusSideEffects($lead);
+            $lead->save();
+
+            $this->syncContactPoint($lead, 'email', $validated['email'] ?? null);
+            $this->syncContactPoint($lead, 'phone', $validated['phone'] ?? null);
+
+            return $lead;
+        });
 
         return redirect()
             ->route('leads.show', $lead)
@@ -106,10 +110,10 @@ class LeadController extends Controller
         $lead->load([
             'status',
             'source',
-            'assignedUser',
             'convertedByUser',
             'organization',
             'person',
+            'contactPoints.contactType',
         ]);
 
         return view('leads.show', compact('lead'));
@@ -117,11 +121,13 @@ class LeadController extends Controller
 
     public function edit(Lead $lead)
     {
+        $lead->load('contactPoints.contactType');
+
         return view('leads.edit', [
             'lead' => $lead,
             'statuses' => $this->activeStatuses($lead->lead_status_id),
             'sources' => $this->activeSources($lead->lead_source_id),
-            'users' => $this->users(),
+            'organizationNames' => $this->organizationNames(),
         ]);
     }
 
@@ -129,9 +135,14 @@ class LeadController extends Controller
     {
         $validated = $this->validated($request);
 
-        $lead->fill($validated);
-        $this->applyStatusSideEffects($lead);
-        $lead->save();
+        DB::transaction(function () use ($lead, $validated) {
+            $lead->fill($this->leadAttributes($validated));
+            $this->applyStatusSideEffects($lead);
+            $lead->save();
+
+            $this->syncContactPoint($lead, 'email', $validated['email'] ?? null);
+            $this->syncContactPoint($lead, 'phone', $validated['phone'] ?? null);
+        });
 
         return redirect()
             ->route('leads.show', $lead)
@@ -149,7 +160,13 @@ class LeadController extends Controller
             );
         }
 
-        $lead->delete();
+        DB::transaction(function () use ($lead) {
+            // I contact point del lead non hanno foreign key verso `leads`
+            // (owner polimorfico): vanno rimossi esplicitamente, altrimenti
+            // restano orfani.
+            $lead->contactPoints()->delete();
+            $lead->delete();
+        });
 
         return redirect()
             ->route('leads.index')
@@ -159,31 +176,99 @@ class LeadController extends Controller
     protected function validated(Request $request): array
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'company_name' => ['required', 'string', 'max:255'],
             'first_name' => ['nullable', 'string', 'max:255'],
             'last_name' => ['nullable', 'string', 'max:255'],
-            'company_name' => ['nullable', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
+            'email' => ['nullable', 'email', 'max:255'],
+            // Permissiva di proposito: prefissi internazionali, spazi e
+            // separatori sono normali in un recapito telefonico.
+            'phone' => ['nullable', 'string', 'max:255', 'regex:/^[0-9+\s\/().-]+$/'],
             'lead_status_id' => ['required', 'integer', 'exists:lead_statuses,id'],
             'lead_source_id' => ['nullable', 'integer', 'exists:lead_sources,id'],
-            'assigned_user_id' => ['nullable', 'integer', 'exists:users,id'],
-            'estimated_value' => ['nullable', 'numeric', 'min:0'],
-            'expected_close_date' => ['nullable', 'date'],
             'lost_reason' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-        ], [], [
-            'name' => 'titolo',
+        ], [
+            'phone.regex' => 'Il telefono può contenere solo cifre e i separatori + ( ) / - e spazi.',
+        ], [
+            'company_name' => 'azienda',
+            'first_name' => 'nome',
+            'last_name' => 'cognome',
+            'phone' => 'telefono',
             'lead_status_id' => 'stato',
-            'lead_source_id' => 'fonte',
-            'assigned_user_id' => 'assegnatario',
-            'estimated_value' => 'valore stimato',
-            'expected_close_date' => 'data prevista di chiusura',
+            'lead_source_id' => 'origine',
             'lost_reason' => 'motivo della perdita',
         ]);
 
-        $validated['is_active'] = $request->boolean('is_active');
-
         return $validated;
+    }
+
+    /**
+     * `leads.name` è NOT NULL a schema ma non è un campo del form: il
+     * prototipo non lo prevede. Viene tenuto allineato all'azienda, così
+     * resta valorizzato senza chiedere nulla all'operatore.
+     */
+    protected function leadAttributes(array $validated): array
+    {
+        return [
+            'name' => $validated['company_name'],
+            'company_name' => $validated['company_name'],
+            'first_name' => $validated['first_name'] ?? null,
+            'last_name' => $validated['last_name'] ?? null,
+            'lead_status_id' => $validated['lead_status_id'],
+            'lead_source_id' => $validated['lead_source_id'] ?? null,
+            'lost_reason' => $validated['lost_reason'] ?? null,
+            // Un lead non ha bisogno di un interruttore "attivo": a dire che
+            // non è più in lavorazione ci pensano gli stati Convertito e Perso.
+            'is_active' => true,
+        ];
+    }
+
+    /**
+     * Crea, aggiorna o rimuove il recapito del lead per un dato tipo.
+     *
+     * Non passa dal ContactPointController di proposito: quello, per gli
+     * owner di tipo persona con recapito email, avvia in automatico una
+     * ConsentRequest. Sui lead l'invio dell'informativa deve restare
+     * un'azione esplicita dell'operatore.
+     */
+    protected function syncContactPoint(Lead $lead, string $typeCode, ?string $value): void
+    {
+        $type = ContactType::query()->where('code', $typeCode)->first();
+
+        if (! $type) {
+            return;
+        }
+
+        $value = trim((string) $value);
+
+        $existing = ContactPoint::query()
+            ->where('owner_type', 'lead')
+            ->where('owner_id', $lead->id)
+            ->where('contact_type_id', $type->id)
+            ->orderBy('id')
+            ->first();
+
+        if ($value === '') {
+            $existing?->delete();
+
+            return;
+        }
+
+        if ($existing) {
+            $existing->update(['value' => $value]);
+
+            return;
+        }
+
+        ContactPoint::create([
+            'owner_type' => 'lead',
+            'owner_id' => $lead->id,
+            'contact_type_id' => $type->id,
+            'contact_usage_id' => null,
+            'value' => $value,
+            'label' => null,
+            'is_primary' => true,
+            'is_active' => true,
+        ]);
     }
 
     /**
@@ -235,9 +320,20 @@ class LeadController extends Controller
             ->get();
     }
 
-    protected function users()
+    /**
+     * Nomi delle organizzazioni già in anagrafica, per il suggerimento sul
+     * campo Azienda. Il campo resta testo libero: il collegamento vero
+     * all'organizzazione avviene in conversione.
+     */
+    protected function organizationNames()
     {
-        return User::query()->orderBy('name')->get(['id', 'name']);
+        return Organization::query()
+            ->orderByRaw('COALESCE(name, legal_name)')
+            ->get(['name', 'legal_name'])
+            ->map(fn (Organization $organization) => $organization->name ?: $organization->legal_name)
+            ->filter()
+            ->unique()
+            ->values();
     }
 
     protected function defaultStatusId(): ?int

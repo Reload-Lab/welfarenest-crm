@@ -94,8 +94,33 @@ class Lead extends Model
     }
 
     /**
-     * Nome e cognome dichiarati dal contatto. Può essere vuoto: un lead
-     * può arrivare con la sola azienda o il solo recapito.
+     * Email e telefono del lead. Nel form sono due campi semplici, come nel
+     * prototipo, ma sotto restano contact point: alla conversione basta
+     * riscriverne l'owner per spostarli sull'anagrafica.
+     *
+     * Usano la collection già caricata: in elenco va eager-loaded
+     * `contactPoints.contactType` per non generare query per riga.
+     */
+    public function getEmailAttribute(): ?string
+    {
+        return $this->contactPointValueByCategory('email');
+    }
+
+    public function getPhoneAttribute(): ?string
+    {
+        return $this->contactPointValueByCategory('phone');
+    }
+
+    protected function contactPointValueByCategory(string $category): ?string
+    {
+        return $this->contactPoints
+            ->first(fn (ContactPoint $point) => $point->contactType?->category === $category)
+            ?->value;
+    }
+
+    /**
+     * Nome e cognome del referente. Può essere vuoto: un lead può arrivare
+     * con la sola azienda.
      */
     public function getFullNameAttribute(): string
     {
@@ -106,12 +131,13 @@ class Lead extends Model
     }
 
     /**
-     * Etichetta da mostrare in elenco: la persona se la conosciamo,
-     * altrimenti il titolo del lead.
+     * Etichetta principale del lead: l'azienda, come nel prototipo. Si
+     * ripiega sul referente e poi su `name` per i lead che ne fossero privi.
      */
     public function getDisplayNameAttribute(): string
     {
-        return $this->full_name !== '' ? $this->full_name : $this->name;
+        return $this->company_name
+            ?: ($this->full_name !== '' ? $this->full_name : $this->name);
     }
 
     public function isConverted(): bool

@@ -12,17 +12,6 @@
 @endsection
 
 @section('content')
-    @if ($errors->any())
-        <div class="alert alert-danger border-0 shadow-sm">
-            <div class="fw-semibold mb-1">Controlla i dati inseriti</div>
-            <ul class="mb-0 ps-3">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
     <form method="POST" action="{{ route('leads.store') }}">
         @csrf
 
